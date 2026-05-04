@@ -1,0 +1,158 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>一年級科學：速度大比拼</title>
+    <style>
+        body { font-family: '微軟正黑體', sans-serif; background-color: #f0f8ff; text-align: center; }
+        .track-container { width: 80%; margin: 20px auto; background: #fff; padding: 20px; border-radius: 15px; box-shadow: 0 4px 8px rgba(0,0,0,0.1); position: relative; }
+        .track { height: 60px; border-bottom: 2px dashed #ccc; position: relative; margin-bottom: 10px; display: flex; align-items: center; }
+        .character { position: absolute; left: 0; font-size: 40px; transition: left 0s linear; }
+        .finish-line { position: absolute; right: 0; top: 0; bottom: 0; width: 10px; background: repeating-linear-gradient(45deg, #000, #000 5px, #fff 5px, #fff 10px); }
+        button { padding: 10px 20px; font-size: 18px; cursor: pointer; background-color: #4CAF50; color: white; border: none; border-radius: 5px; margin: 10px; }
+        button:disabled { background-color: #ccc; }
+        #quiz-section { margin-top: 30px; display: none; }
+        .rank-slot { display: inline-block; margin: 10px; padding: 10px; border: 2px solid #333; border-radius: 8px; min-width: 100px; background: #eee; }
+        .result-msg { font-weight: bold; font-size: 24px; margin-top: 20px; }
+    </style>
+</head>
+<body>
+
+    <h1>🏃‍♂️ 速度大比拼 🏃‍♀️</h1>
+    <p>一年級科學科：觀察誰跑得最快？</p>
+
+    <div class="track-container">
+        <div class="finish-line"></div>
+        <div class="track">
+            <div id="char1" class="character">🏃‍♀️‍➡️</div>
+        </div>
+        <div class="track">
+            <div id="char2" class="character">🏃‍➡️</div>
+        </div>
+        <div class="track">
+            <div id="char3" class="character">🏃‍♂️‍➡️</div>
+        </div>
+    </div>
+
+    <button id="startBtn" onclick="startRace()">開始比賽！</button>
+    <button onclick="resetRace()">重新設定</button>
+
+    <div id="quiz-section">
+        <hr>
+        <h3>請按順序排列（由最快到最慢）：</h3>
+        <p>點擊下方按鈕來填入空格：</p>
+        <div id="answer-slots">
+            第1名 (最快)：<span id="slot0" class="rank-slot">？</span>
+            第2名：<span id="slot1" class="rank-slot">？</span>
+            第3名 (最慢)：<span id="slot2" class="rank-slot">？</span>
+        </div>
+        <div id="choice-buttons"></div>
+        <br>
+        <button onclick="checkAnswer()">提交答案</button>
+        <div id="feedback" class="result-msg"></div>
+    </div>
+
+    <script>
+        const characters = [
+            { id: 'char1', emoji: '🏃‍♀️‍➡️', name: '小明' },
+            { id: 'char2', emoji: '🏃‍➡️', name: '小強' },
+            { id: 'char3', emoji: '🏃‍♂️‍➡️', name: '小新' }
+        ];
+        
+        let raceResults = [];
+        let userSelection = [];
+
+        function startRace() {
+            resetRace();
+            document.getElementById('startBtn').disabled = true;
+            let finishedCount = 0;
+            raceResults = [];
+
+            characters.forEach((char) => {
+                const element = document.getElementById(char.id);
+                // 隨機生成 2 到 5 秒的速度
+                const duration = (Math.random() * 3 + 2).toFixed(2);
+                element.style.transition = `left ${duration}s linear`;
+                
+                // 動畫開始
+                setTimeout(() => {
+                    element.style.left = "calc(100% - 50px)";
+                }, 50);
+
+                // 記錄結果
+                setTimeout(() => {
+                    raceResults.push({ ...char, time: parseFloat(duration) });
+                    finishedCount++;
+                    if (finishedCount === 3) {
+                        // 按時間排序（由小到大 = 由快到慢）
+                        raceResults.sort((a, b) => a.time - b.time);
+                        showQuiz();
+                    }
+                }, duration * 1000 + 100);
+            });
+        }
+
+        function showQuiz() {
+            document.getElementById('quiz-section').style.display = 'block';
+            const choiceDiv = document.getElementById('choice-buttons');
+            choiceDiv.innerHTML = '';
+            userSelection = [];
+            
+            // 隨機打亂按鈕順序供學生選擇
+            const shuffledChoices = [...characters].sort(() => Math.random() - 0.5);
+            shuffledChoices.forEach(char => {
+                const btn = document.createElement('button');
+                btn.innerText = char.emoji + " " + char.name;
+                btn.onclick = () => selectChar(char, btn);
+                choiceDiv.appendChild(btn);
+            });
+        }
+
+        function selectChar(char, btn) {
+            if (userSelection.length < 3) {
+                document.getElementById(`slot${userSelection.length}`).innerText = char.emoji;
+                userSelection.push(char);
+                btn.disabled = true;
+            }
+        }
+
+        function checkAnswer() {
+            const feedback = document.getElementById('feedback');
+            if (userSelection.length < 3) {
+                feedback.innerText = "請先完成所有排列！";
+                feedback.style.color = "orange";
+                return;
+            }
+
+            let isCorrect = true;
+            for (let i = 0; i < 3; i++) {
+                if (userSelection[i].id !== raceResults[i].id) {
+                    isCorrect = false;
+                    break;
+                }
+            }
+
+            if (isCorrect) {
+                feedback.innerText = "🎉 太棒了！你觀察得很正確！";
+                feedback.style.color = "green";
+            } else {
+                feedback.innerText = "❌ 哎呀，再觀察一下誰先到達終點？";
+                feedback.style.color = "red";
+            }
+        }
+
+        function resetRace() {
+            characters.forEach(char => {
+                const element = document.getElementById(char.id);
+                element.style.transition = "none";
+                element.style.left = "0";
+            });
+            document.getElementById('startBtn').disabled = false;
+            document.getElementById('quiz-section').style.display = 'none';
+            document.getElementById('feedback').innerText = '';
+            for(let i=0; i<3; i++) document.getElementById(`slot${i}`).innerText = '？';
+        }
+    </script>
+</body>
+</html>
